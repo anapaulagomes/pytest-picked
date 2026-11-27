@@ -3,6 +3,7 @@
 ## [Unreleased]
 ### Fixed
 - Return exit code 5 (`NO_TESTS_COLLECTED`) instead of 1 when `--picked=only` matches no tests (#145)
+- Skip tests deleted in the working tree when using `--mode=unstaged`, including files with staged edits or renames (#220).
 
 ### Modified
 - No longer warns when using branch mode
