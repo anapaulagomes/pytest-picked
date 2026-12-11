@@ -287,6 +287,36 @@ def test_picked_first_orders_tests_correctly(testdir, tmpdir):
         )
 
 
+def test_picked_first_prioritizes_changed_directories(testdir):
+    with patch("pytest_picked.modes.subprocess.run") as subprocess_mock:
+        subprocess_mock.return_value.stdout = b"?? z_changed/\n"
+
+        testdir.mkdir("a_unchanged").join("test_unchanged.py").write(
+            "def test_unchanged(): pass\n"
+        )
+        changed = testdir.mkdir("z_changed")
+        changed.join("test_changed_a.py").write("def test_changed(): pass\n")
+        changed.join("test_changed_b.py").write("def test_changed_b(): pass\n")
+        changed.mkdir("nested").join("test_changed_nested.py").write(
+            "def test_changed_nested(): pass\n"
+        )
+        testdir.mkdir("z_changed_extra").join("test_unrelated.py").write(
+            "def test_unrelated(): pass\n"
+        )
+
+        result = testdir.runpytest("--picked=first", "-v")
+
+        result.stdout.re_match_lines(
+            [
+                "z_changed/nested/test_changed_nested.py.+",
+                "z_changed/test_changed_a.py.+",
+                "z_changed/test_changed_b.py.+",
+                "a_unchanged/test_unchanged.py.+",
+                "z_changed_extra/test_unrelated.py.+",
+            ]
+        )
+
+
 def test_picked_first_but_nothing_changed(testdir, tmpdir):
     with patch("pytest_picked.modes.subprocess.run") as subprocess_mock:
         output = b"\n"
