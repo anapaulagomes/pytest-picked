@@ -253,6 +253,33 @@ def test_should_not_run_the_tests_if_mode_is_invalid(testdir, tmpdir):
         result.stdout.re_match_lines(["Invalid mode. Options: "])
 
 
+def test_picked_does_not_collect_helpers_in_test_named_directories(testdir):
+    testdir.makepyfile(test_example="def test_example(): pass")
+    testdir.mkdir("test_data").join("helper.py").write(
+        "def test_helper(): assert False"
+    )
+
+    with patch("pytest_picked.modes.subprocess.run") as git:
+        git.return_value.stdout = b" M test_example.py\n M test_data/helper.py\n"
+        result = testdir.runpytest("--picked")
+
+    result.assert_outcomes(passed=1)
+
+
+def test_picked_matches_configured_python_files_globs(testdir):
+    testdir.makeini("[pytest]\npython_files = case_?.py")
+    testdir.makepyfile(
+        case_1="def test_case(): pass",
+        case_="def test_helper(): assert False",
+    )
+
+    with patch("pytest_picked.modes.subprocess.run") as git:
+        git.return_value.stdout = b"M       case_1.py\nM       case_.py\n"
+        result = testdir.runpytest("--picked", "--mode=branch")
+
+    result.assert_outcomes(passed=1)
+
+
 def test_picked_first_orders_tests_correctly(testdir, tmpdir):
     with patch("pytest_picked.modes.subprocess.run") as subprocess_mock:
         output = b" M test_flows.py\n M test_serializers.py\n"
