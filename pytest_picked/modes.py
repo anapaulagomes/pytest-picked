@@ -1,6 +1,9 @@
 import re
 import subprocess  # nosec
 from abc import ABC, abstractmethod
+from pathlib import Path
+
+from _pytest.python import path_matches_patterns
 
 
 class Mode(ABC):
@@ -10,22 +13,16 @@ class Mode(ABC):
     def affected_tests(self):
         raw_output = self.git_output()
 
-        re_list = [
-            item.replace(".", r"\.").replace("*", ".*")
-            for item in self.test_file_convention
-        ]
-        re_string = r"(\/|^)" + r"|".join(re_list)
-
         folders, files = [], []
         for candidate in raw_output.splitlines():
             file_or_folder = self.parser(candidate)
             if file_or_folder:
                 if file_or_folder.endswith("/"):
                     folders.append(file_or_folder)
-                else:
-                    matches_test_convention = re.search(re_string, file_or_folder)
-                    if file_or_folder.endswith(".py") and matches_test_convention:
-                        files.append(file_or_folder)
+                elif file_or_folder.endswith(".py") and path_matches_patterns(
+                    Path(file_or_folder).absolute(), self.test_file_convention
+                ):
+                    files.append(file_or_folder)
         return files, folders
 
     def git_output(self):

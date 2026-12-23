@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Fixed
+- Match changed Python files using pytest's `python_files` globs, so a test-like directory name does not select unrelated modules.
 - Return exit code 5 (`NO_TESTS_COLLECTED`) instead of 1 when `--picked=only` matches no tests (#145)
 
 ### Modified
